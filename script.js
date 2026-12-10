@@ -15,7 +15,7 @@
   var AUTO_SECONDS_PER_TURN = 14;   // czas jednego pełnego obrotu w auto-obrocie
   var DRAG_TURN_WIDTHS = 1.4;       // ile szerokości ekranu = pełny obrót przy przeciąganiu
   var FRICTION = 0.92;              // bezwładność po puszczeniu (na klatkę 60 fps)
-  var START_FRAME = { B3: 18 };      // klatka startowa widoku przy otwarciu strony
+  var START_FRAME = { B3: 8, B4: 0 }; // klatka startowa każdego widoku (B3 i B4 osobno)
   var FADE_MS = 500;               // przenikanie przy przełączaniu B3 <-> B4
 
   function frameUrl(set, i) {
@@ -341,7 +341,8 @@
     switching = true;
 
     var oldCount = currentSet().count;
-    var angle = mod(state.pos, oldCount) / oldCount; // zachowaj kąt obrotu
+    // obrót liczony względem klatki startowej starego widoku
+    var angle = mod(state.pos - (START_FRAME[state.setName] || 0), oldCount) / oldCount;
 
     switchBtns.forEach(function (b) {
       var active = b.getAttribute('data-set') === name;
@@ -356,7 +357,7 @@
       fade.img = pickImage(currentIndex()); // ostatnia klatka starego widoku
       fade.start = performance.now();
       state.setName = name;
-      state.pos = angle * SETS[name].count;
+      state.pos = (START_FRAME[name] || 0) + angle * SETS[name].count;
       state.velocity = 0;
       resize();
       switching = false;
