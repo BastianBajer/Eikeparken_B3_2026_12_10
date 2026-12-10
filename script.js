@@ -140,7 +140,7 @@
     var s = store[name];
     shownPct = 0;
     setProgress(s.loaded / SETS[name].count);
-    preloaderLabel.textContent = 'Wczytywanie ' + name;
+    preloaderLabel.textContent = 'Loading ' + name;
     preloader.classList.toggle('is-overlay', !!overlay);
     preloader.classList.remove('is-hidden');
 
