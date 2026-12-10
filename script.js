@@ -15,6 +15,8 @@
   var AUTO_SECONDS_PER_TURN = 14;   // czas jednego pełnego obrotu w auto-obrocie
   var DRAG_TURN_WIDTHS = 1.4;       // ile szerokości ekranu = pełny obrót przy przeciąganiu
   var FRICTION = 0.92;              // bezwładność po puszczeniu (na klatkę 60 fps)
+  var START_FRAME = { B3: 8 };      // klatka startowa widoku przy otwarciu strony
+  var FADE_MS = 500;               // przenikanie przy przełączaniu B3 <-> B4
 
   function frameUrl(set, i) {
     var n = String(set.start + i);
@@ -48,6 +50,9 @@
     needsDraw: true,
     pxPerFrame: 10
   };
+
+  state.pos = START_FRAME[state.setName] || 0;
+  var fade = { img: null, start: 0 };
 
   // Stan wczytywania każdej sekwencji
   var store = {};
@@ -195,23 +200,36 @@
     return null;
   }
 
-  function draw() {
-    var index = currentIndex();
-    var key = state.setName + ':' + index + ':' + canvas.width + 'x' + canvas.height;
-    if (!state.needsDraw && key === state.lastDrawKey) return;
-    var img = pickImage(index);
-    if (!img) return;
-
+  function drawContain(img, alpha) {
     var cw = canvas.width, ch = canvas.height;
     var iw = img.naturalWidth, ih = img.naturalHeight;
     var scale = Math.min(cw / iw, ch / ih); // "contain"
     var dw = Math.round(iw * scale), dh = Math.round(ih * scale);
     var dx = Math.round((cw - dw) / 2), dy = Math.round((ch - dh) / 2);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.globalAlpha = 1;
+  }
 
-    ctx.clearRect(0, 0, cw, ch);
+  function draw() {
+    var index = currentIndex();
+    var key = state.setName + ':' + index + ':' + canvas.width + 'x' + canvas.height;
+    var fading = !!fade.img;
+    if (!fading && !state.needsDraw && key === state.lastDrawKey) return;
+    var img = pickImage(index);
+    if (!img) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, dx, dy, dw, dh);
+    drawContain(img, 1);
+
+    // przenikanie: poprzedni widok wygasa na nowym
+    if (fading) {
+      var t = (performance.now() - fade.start) / FADE_MS;
+      if (t >= 1) fade.img = null;
+      else drawContain(fade.img, 1 - t * t * (3 - 2 * t)); // smoothstep
+    }
 
     state.lastDrawKey = key;
     state.needsDraw = false;
@@ -335,6 +353,8 @@
     loadSet(name);
     var ready = store[name].done ? Promise.resolve() : showPreloaderFor(name, true);
     ready.then(function () {
+      fade.img = pickImage(currentIndex()); // ostatnia klatka starego widoku
+      fade.start = performance.now();
       state.setName = name;
       state.pos = angle * SETS[name].count;
       state.velocity = 0;
