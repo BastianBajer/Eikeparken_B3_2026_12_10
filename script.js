@@ -15,7 +15,7 @@
   var AUTO_SECONDS_PER_TURN = 14;   // czas jednego pełnego obrotu w auto-obrocie
   var DRAG_TURN_WIDTHS = 1.4;       // ile szerokości ekranu = pełny obrót przy przeciąganiu
   var FRICTION = 0.92;              // bezwładność po puszczeniu (na klatkę 60 fps)
-  var START_FRAME = { B3: 14 };      // klatka startowa widoku przy otwarciu strony
+  var START_FRAME = { B3: 8 };      // klatka startowa widoku przy otwarciu strony
   var FADE_MS = 500;               // przenikanie przy przełączaniu B3 <-> B4
 
   function frameUrl(set, i) {
